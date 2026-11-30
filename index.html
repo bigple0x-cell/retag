@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>re:tag</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 처음 보는 사람이 혼자 끝까지 할 수 있게, 짧고 친절하게
+   IDEA: 각자 고유 ID로 로그인한 폰들이 하나의 re:tag 이력으로 실시간 연결된다
+   PICTURE: 방문자가 찍은 사진이 화면의 주인공. 결과는 한 장의 re:tag 카드
+   COLOUR/TYPE: Sand 안내 · Ink 데이터 · Forest 신뢰·이력 · RE Orange 주 행동 / Noto Sans KR
+   LAYOUT: 폰 폭 한 줄. 상단 단계 표시, 하단 큰 다음 버튼 */
+:root{--orange:#E5572E;--orange-text:#C8431B;--ink:#1E1E1C;--forest:#2D5A4A;--forest-l:#E6EEEA;--sand:#EFEAE2;--cream:#FBF9F5;--line:#E3DDD2;--muted:#6b6862;
+  --sig-good:#2E8B57;--sig-mid:#B8860B;--sig-more:#2F6DB5;--sig-bad:#C8352B;
+  --font:'Pretendard','Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{min-height:100%}
+body{background:var(--sand);color:var(--ink);font:16px/1.55 var(--font);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--cream);display:flex;flex-direction:column}
+@media(min-width:520px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+.hd{position:sticky;top:0;z-index:5;background:var(--cream);display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.back{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;margin-left:-10px}
+.back:hover{background:var(--sand)}
+.mark{font-weight:900;font-size:18px;letter-spacing:-.02em}.mark i{color:var(--orange);font-style:normal}
+.hd .right{margin-left:auto;font-size:13px;font-weight:700;color:var(--muted)}
+.bell{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;margin-right:-8px}
+.bell:hover{background:var(--sand)}
+.bell .n{position:absolute;top:4px;right:3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--orange);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+.me{display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.me b{font-weight:800;letter-spacing:.02em}.me span{color:#c9c4ba}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--forest)}
+.live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sig-good)}
+.live.off{color:var(--muted)}.live.off:before{background:#bbb}
+.panel{background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;max-height:60vh;overflow:auto}
+.panel .nt{padding:10px 0;border-bottom:1px solid var(--sand);font-size:14px}
+.panel .nt.new b{color:var(--orange-text)}
+.prog{display:flex;gap:4px;padding:10px 16px 0}
+.prog span{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.prog span.on{background:var(--ink)}.prog span.now{background:var(--orange)}
+.body{flex:1;padding:16px 16px 28px}
+.eyebrow{font-size:13px;font-weight:800;color:var(--orange-text)}
+h1{font-size:25px;font-weight:900;letter-spacing:-.02em;line-height:1.3;text-wrap:balance;margin:4px 0 8px}
+h2{font-size:17px;font-weight:800;margin:20px 0 8px}
+.lead{color:#45433f;font-size:15px;margin-bottom:12px}
+.banner{background:var(--sand);border-radius:12px;padding:11px 13px;font-size:14px;color:#45433f;margin:12px 0}
+.banner.ok{background:var(--forest-l);color:var(--forest)}
+.banner.warn{background:#FBE3DA;color:var(--orange-text)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:10px}
+.card.tap{display:block;width:100%;text-align:left}
+.card.tap:hover{border-color:var(--ink)}
+.card h3{font-size:16px;font-weight:800}
+.mu{color:var(--muted);font-size:14px}.sm{font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--sand);font-size:15px}
+.row:last-child{border-bottom:0}
+.row b{text-align:right;font-weight:800}
+.big{font-size:44px;font-weight:900;letter-spacing:-.02em;color:var(--orange-text);line-height:1.1}
+.btn{display:block;width:100%;background:var(--orange);color:#fff;font-weight:800;font-size:16px;padding:15px;border-radius:14px;text-align:center;margin-top:12px;text-decoration:none}
+.btn:hover{background:#d14a22}
+.btn[disabled]{background:#d8d2c7;color:#8a867e;cursor:not-allowed}
+.gh{display:block;width:100%;color:var(--ink);border:1.5px solid var(--ink);background:#fff;font-weight:700;padding:13px;border-radius:14px;text-align:center;margin-top:8px;text-decoration:none}
+.gh:hover{background:var(--sand)}
+.mini{display:inline-block;flex:none;font-weight:800;font-size:14px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--ink);background:#fff;white-space:nowrap}
+.mini.go{background:var(--forest);border-color:var(--forest);color:#fff}
+.mini.no{border-color:var(--line);color:var(--muted)}
+.mini[disabled]{opacity:.55;cursor:default}
+.ai{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;border:1.5px dashed var(--forest);color:var(--forest);background:var(--forest-l);font-weight:800;padding:12px;border-radius:14px;margin-top:8px}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.field input:not([type=file]):not([type=checkbox]),.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ink);outline:none}
+.photo{position:relative;display:grid;place-items:center;gap:6px;text-align:center;border:2px dashed var(--ink);border-radius:16px;background:repeating-linear-gradient(45deg,#fff 0 10px,var(--cream) 10px 20px);cursor:pointer;min-height:190px;padding:14px;overflow:hidden}
+.photo.sm{min-height:110px}
+.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo .re{position:absolute;right:8px;bottom:8px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;z-index:1;pointer-events:none}
+.photos3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.photos3 .photo{min-height:110px;padding:8px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:15px;font-weight:700}
+.chips button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--sand);padding:4px;border-radius:14px;margin:8px 0 16px}
+.tabs button{padding:10px;border-radius:10px;font-weight:800;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.q{margin-bottom:16px}
+.q b{display:block;font-size:16px;margin-bottom:6px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fff;font-size:15px}
+.opt[aria-pressed="true"]{border:2px solid var(--forest);background:#F2F6F3}
+.mat{display:grid;grid-template-columns:minmax(0,1fr) 96px 40px;gap:8px;align-items:end;margin-bottom:8px}
+.mat select,.mat input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px;background:#fff}
+.x{width:40px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:800}
+.add{font-weight:800;color:var(--orange-text);padding:8px 0}
+.rec{display:flex;gap:12px;align-items:center}
+.rec img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
+.tag{background:var(--ink);color:#fff;border-radius:20px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.tag .hole{position:absolute;top:16px;right:16px;width:16px;height:16px;border-radius:50%;background:var(--cream)}
+.tag .mu{color:#c9c4ba}
+.tag img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin:10px 0}
+.tag .id{font-size:13px;font-weight:700;color:#c9c4ba;letter-spacing:.02em}
+.tag h2{color:#fff;margin:2px 0 0;font-size:22px}
+.tag .val{font-size:34px;font-weight:900;color:#FF8A64;line-height:1.1;margin-top:6px}
+.tag .qrw{display:flex;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid #3a3a37}
+.tag .qrw .qb{width:84px;height:84px;background:#fff;border-radius:10px;padding:6px;flex:none;display:grid;place-items:center;color:var(--muted);font-size:11px;text-align:center}
+.qb svg{width:100%;height:100%}
+.qbig{width:200px;height:200px;margin:4px auto 8px;background:#fff;border:1.5px solid var(--ink);border-radius:16px;padding:12px;display:grid;place-items:center;font-size:12px;color:var(--muted);text-align:center}
+.sig{display:inline-flex;gap:5px;align-items:center;font-weight:800;white-space:nowrap}
+.tl{position:relative;padding-left:24px}
+.tl:before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:2px;background:var(--line)}
+.tl .it{position:relative;padding:6px 0 12px}
+.tl .it:before{content:"";position:absolute;left:-23px;top:11px;width:12px;height:12px;border-radius:50%;background:var(--forest)}
+.tl .it.now:before{background:var(--orange)}
+.tl .it.wait:before{background:#fff;border:2px solid var(--line)}
+.tl .it.wait b{color:var(--muted)}
+.roles{display:grid;gap:10px}
+.role{display:flex;gap:14px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px;text-decoration:none;color:inherit}
+.role:hover{border-color:var(--ink)}
+.role .ic{width:54px;height:54px;border-radius:14px;background:var(--sand);display:grid;place-items:center;flex:none}
+.role b{font-size:18px;display:block}
+.idbig{font-size:34px;font-weight:900;letter-spacing:.03em;text-align:center;padding:18px 0 8px}
+.cm{padding:10px 0;border-bottom:1px solid var(--sand)}
+.cm:last-child{border-bottom:0}
+.cm .who{font-size:13px;font-weight:800}.cm .who span{color:var(--muted);font-weight:600}
+.cm p{font-size:15px;white-space:pre-wrap}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--sand);color:#45433f;white-space:nowrap}
+.pill.ok{background:var(--forest-l);color:var(--forest)}.pill.hot{background:#FBE3DA;color:var(--orange-text)}
+.spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--forest);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);width:min(440px,calc(100% - 32px));background:var(--ink);color:#fff;padding:13px 15px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.foot{text-align:center;font-size:12px;color:var(--muted);padding:6px 16px 24px}
+.foot button{text-decoration:underline;color:var(--muted);font-size:12px;padding:6px}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ▼ Firebase 콘솔에서 복사한 설정을 여기에 붙여 넣으세요 ▼ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBiKtmDcNOA93Bo5JJjh-yXEPX8L_hS4s4",
+  authDomain: "retag-6626f.firebaseapp.com",
+  projectId: "retag-6626f",
+  storageBucket: "retag-6626f.firebasestorage.app",
+  messagingSenderId: "435316823077",
+  appId: "1:435316823077:web:ec2dea472b51787d801bcc"
+};
+/* ▲ 여기까지 ▲ */
+</script>
+<script>
+{
+const BASE_URL = location.origin + location.pathname;
+const YEAR = 2060;
+const ROLE_NAME = {user:'개인', company:'기업', brand:'브랜드'};
+/* ---------- 기준표 (프로그램 기본값: 단가 · 규칙만, 결과 아님) ---------- */
+const MATS = {목재:['WOOD',2000],금속:['METAL',1500],패브릭:['FAB',2000],가죽:['LTHR',2200],유리:['GLASS',800],울:['WOOL',1800],알루미늄:['AL',2500],플라스틱:['PL',600],종이:['PAPER',300]};
+const CATS = {가구:['FN','chair'],조명:['LT','lamp'],수납:['ST','shelf'],패션:['FS','bag'],텍스타일:['TX','rug'],전자기기:['EL','speaker'],생활소품:['LV','cup']};
+const MAKES = {가구:['사이드 테이블','스툴','벤치'],조명:['무드등','펜던트'],수납:['벽 선반','트레이'],패션:['토트백','파우치'],텍스타일:['쿠션 커버','러그'],전자기기:['블루투스 스피커','충전 거치대'],생활소품:['화분','코스터']};
+const SIG = {good:['양호','var(--sig-good)'],mid:['보통','var(--sig-mid)'],more:['추가 검사 필요','var(--sig-more)'],bad:['재사용 부적합','var(--sig-bad)']};
+const B = {good:1, mid:0.7, more:0, bad:0};
+const CHECK = [
+  ['s','구조 안정성','흔들리거나 부러진 곳이 있나요?',[['good','흔들림 없이 튼튼해요'],['mid','살짝 흔들리거나 헐거워요'],['more','잘 모르겠어요 · 확인이 필요해요'],['bad','부러졌거나 크게 흔들려요']]],
+  ['f','표면 손상','흠집이나 벗겨진 곳은요?',[['good','거의 없어요'],['mid','생활 흠집이 조금 있어요'],['more','잘 모르겠어요'],['bad','깨지거나 크게 벗겨졌어요']]],
+  ['c','오염 · 위해 성분','얼룩, 곰팡이, 냄새, 물에 젖은 적은요?',[['good','없어요'],['mid','얼룩이 조금 있어요'],['more','젖은 적이 있거나 잘 모르겠어요'],['bad','곰팡이나 심한 오염이 있어요']]],
+];
+const RECS = {care:['정기 관리',2,'예: 나사 조이기, 오일 바르기, 세탁'],repair:['수리 · 부품 교체',5,'예: 흔들리는 다리 접착, 부품 교체'],env:['사용 환경',2,'예: 실내 거실, 창가 햇빛'],photo:['전체 · 태그 사진',2,'물건 전체와 태그가 함께 보이게']};
+const PATHS = ['부품 직접 재사용','해체 후 재사용','가공 후 재사용','보류 · 추가 검사','재활용 인계','안전 격리'];
+const ROUTE = s => ({good:'부품 직접 재사용', mid:'가공 후 재사용', more:'보류 · 추가 검사', bad:'재활용 인계'}[s]);
+const IC = {
+  chair:'<path d="M21 8v28M43 8v28M21 13h22M21 21h22M17 36h30v5H17zM20 41l-2 15M44 41l2 15"/>',
+  lamp:'<path d="M21 9h22l7 17H14z"/><path d="M32 26v24M21 55h22"/>', shelf:'<path d="M9 15h46M9 32h46M9 49h46M13 15v38M51 15v38"/>',
+  bag:'<rect x="11" y="22" width="42" height="32" rx="5"/><path d="M22 22v-5a10 10 0 0 1 20 0v5"/>', rug:'<rect x="9" y="15" width="46" height="34" rx="2"/><rect x="17" y="23" width="30" height="18"/>',
+  speaker:'<rect x="17" y="7" width="30" height="50" rx="5"/><circle cx="32" cy="38" r="9"/><circle cx="32" cy="18" r="4"/>', cup:'<path d="M14 18h30v22a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12zM44 24h4a6 6 0 0 1 0 12h-4"/>',
+  user:'<circle cx="32" cy="22" r="10"/><path d="M12 56c2-12 10-18 20-18s18 6 20 18"/>', brand:'<path d="M14 50l22-22 6 6-22 22H14zM40 24l6-6 6 6-6 6"/>', ikea:'<path d="M8 26l24-14 24 14v28H8z"/><path d="M24 54V38h16v16"/>',
+  cam:'<rect x="8" y="18" width="48" height="34" rx="6"/><circle cx="32" cy="35" r="10"/><path d="M22 18l4-6h12l4 6"/>',
+  bell:'<path d="M16 44V30a16 16 0 0 1 32 0v14l4 6H12z"/><path d="M27 54a5 5 0 0 0 10 0"/>',
+};
+const pic = (k, s=36) => `<svg width="${s}" height="${s}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.chair}</svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(+n||0).toLocaleString('ko-KR');
+const kg = n => `${(Math.round((+n||0)*10)/10).toLocaleString('ko-KR')}kg`;
+const sigTag = k => SIG[k] ? `<span class="sig" style="color:${SIG[k][1]}">● ${SIG[k][0]}</span>` : '<span class="mu">미판정</span>';
+const rnd = (n=4) => String(Math.floor(10**(n-1) + Math.random()*9*10**(n-1)));
+const row = (a,b) => `<div class="row"><span>${a}</span><b class="num">${b}</b></div>`;
+const img = s => typeof s==='string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+const ago = t => { const m = Math.floor((Date.now()-(+t||0))/60000); return m<1?'방금':m<60?`${m}분 전`:m<1440?`${Math.floor(m/60)}시간 전`:`${Math.floor(m/1440)}일 전`; };
+const who = (id, name) => `${esc(id)}${name?` · ${esc(name)}`:''}`;
+
+/* ---------- 로그인 세션 (기기마다) ---------- */
+const SESS = 'retag-live-session';
+let ME = null;
+try { const m = JSON.parse(localStorage.getItem(SESS)); if (m && /^[UCB]-[A-Z0-9-]{2,16}$/.test(m.id) && ROLE_NAME[m.role]) ME = m; } catch(e) {}
+const keyOf = () => `retag-live-v1-${ME ? ME.id : 'guest'}`;
+
+/* ---------- 상태: 비어 있는 채로 시작 ---------- */
+const blank = () => ({
+  user:{step:0, photo:null, name:'', cat:'', years:'', mats:[], check:{}, recs:[], draft:{type:'care', photo:null, memo:''}, id:null, choice:'', plan:{}, done:false},
+  company:{step:0, cat:'', from:null, fromData:null, photos:{all:null, label:null, dmg:null}, same:'', why:'', resolved:false, parts:[], insp:{}, paths:{}, id:null, posted:false, done:false},
+  brand:{step:0, make:'', makeCustom:'', req:null, count:'1', sketch:null, stock:[], draft:{mat:'', kg:'', src:'', photo:null}, use:{}, workPhoto:null, keep:'', id:null, done:false},
+});
+let S;
+const load = () => { try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(keyOf())) || {}); } catch(e) { S = blank(); } };
+load();
+const save = () => { try { localStorage.setItem(keyOf(), JSON.stringify(S)); } catch(e) { toast('사진이 많아 이 기기에 다 저장하지 못했어요. 화면은 계속 쓸 수 있어요.'); } };
+
+/* ---------- 실시간 저장소 ---------- */
+let DB = null, dbChecked = false, liveErr = '';
+const LIVE = {returns:[], requests:[], pool:[], notes:[]};
+let liveSubs = [], itemSubs = [], ITEM = null, COMMENTS = [], itemLoaded = false;
+const bootAt = Date.now();
+const list = s => s.docs.map(d => ({...d.data(), _id:d.id})).sort((a,b)=>(b.at||0)-(a.at||0));
+function startLive() {
+  liveSubs.forEach(f=>f()); liveSubs = []; LIVE.returns = []; LIVE.requests = []; LIVE.pool = []; LIVE.notes = [];
+  if (!DB || !ME) return;
+  const err = e => { liveErr = e?.code || 'unavailable'; render(); };
+  ['returns','requests','pool'].forEach(k => liveSubs.push(DB.collection('rt_'+k).onSnapshot(s => { LIVE[k] = list(s); liveErr = ''; render(); }, err)));
+  liveSubs.push(DB.collection('rt_notes').where('to','in',[ME.id, 'role:'+ME.role]).onSnapshot(s => {
+    s.docChanges().forEach(c => { const n = c.doc.data(); if (c.type==='added' && (n.at||0) > bootAt && n.from !== ME.id) toast(String(n.text||'').slice(0,80)); });
+    LIVE.notes = list(s).slice(0,40); render();
+  }, err));
+}
+function watchItem(id) {
+  itemSubs.forEach(f=>f()); itemSubs = []; ITEM = null; COMMENTS = []; itemLoaded = false;
+  if (!DB || !id) return;
+  itemSubs.push(DB.doc('rt_items/'+id).onSnapshot(s => { ITEM = s.exists ? s.data() : null; itemLoaded = true; render(); }, () => { itemLoaded = true; render(); }));
+  itemSubs.push(DB.collection('rt_comments').where('itemId','==',id).onSnapshot(s => { COMMENTS = list(s).reverse(); render(); }, () => {}));
+}
+async function W(fn) {
+  if (!DB) { toast('실시간 연결이 꺼져 있어요. 서버 설정을 확인해 주세요.'); return false; }
+  try { await fn(); return true; }
+  catch(e) { toast(e?.code==='permission-denied' ? '저장 권한이 없어요. Firestore 규칙을 확인해 주세요.' : e?.code==='quota_exceeded' ? '저장 공간이 가득 찼어요.' : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'); return false; }
+}
+const note = (to, text, link='') => DB && DB.collection('rt_notes').add({to, text, link, from:ME.id, at:Date.now()}).catch(()=>{});
+(async () => { try { if (!FIREBASE_CONFIG.projectId) throw 0; firebase.initializeApp(FIREBASE_CONFIG); DB = firebase.firestore(); } catch(e) { DB = null; } dbChecked = true; if (ME) startLive(); if (itemId) watchItem(itemId); readHash(); })();
+
+/* ---------- AI (있을 때만) ---------- */
+let AI = null, aiBusy = false;
+(async () => { try { const s = await window.claude?.use?.('sample'); if (s) { const lim = await s.limits?.().catch(()=>null); if (!lim || lim.images) { AI = s; render(); } } } catch(e) {} })();
+const dataToBlob = d => fetch(d).then(r=>r.blob());
+async function analyze(photo) {
+  if (!AI || aiBusy || !photo) return null;
+  aiBusy = true; render();
+  const prompt = `사진 속 물건 하나를 보고 재사용 관점에서 판단해 주세요. 반드시 JSON 한 개만 답하세요. 형식:
+{"name":"물건 이름(짧게)","cat":"${Object.keys(CATS).join('|')} 중 하나","mats":[{"n":"${Object.keys(MATS).join('|')} 중 하나","kg":숫자}],"s":"good|mid|more|bad","f":"good|mid|more|bad","c":"good|mid|more|bad","note":"판단 근거 한 문장"}
+s는 구조 안정성, f는 표면 손상, c는 오염·위해 성분이에요. 사진으로 확신할 수 없으면 more로 하세요. 무게는 대략 추정하세요.`;
+  try {
+    const blob = await dataToBlob(photo);
+    const r = await AI(prompt, {images:[blob], modelTier:'quick'});
+    const m = (r.text||'').match(/\{[\s\S]*\}/); const j = m ? JSON.parse(m[0]) : null;
+    aiBusy = false; return j;
+  } catch(e) { aiBusy = false; toast(e?.code==='rate_limited' ? '잠시 후 다시 시도해 주세요.' : '사진 분석을 쓸 수 없어요. 직접 골라 주세요.'); render(); return null; }
+}
+const okSig = v => ['good','mid','more','bad'].includes(v) ? v : 'more';
+const okMat = v => MATS[v] ? v : null;
+
+/* ---------- 사진: 기기 카메라로 찍고 줄여서 저장 ---------- */
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => { const im = new Image(); im.onload = () => { const max = 900, k = Math.min(1, max/Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); res(c.toDataURL('image/jpeg', .72)); }; im.onerror = rej; im.src = fr.result; };
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
+}
+const thumb = (src, max=360) => new Promise(res => { if (!src) return res(''); const im = new Image(); im.onload = () => { const k = Math.min(1, max/Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); res(c.toDataURL('image/jpeg', .6)); }; im.onerror = () => res(''); im.src = src; });
+const photoBox = (path, label, sub, cls='') => { const v = get(path);
+  return `<label class="photo ${cls}">${v?`<img src="${v}" alt="${esc(label)} 사진"><span class="re">다시 찍기</span>`:`<span>${pic('cam',40)}</span><b>${label}</b>`}<input type="file" accept="image/*" capture="environment" data-photo="${path}" aria-label="${esc(label)}"></label>`; };
+const get = p => p.split('.').reduce((o,k)=>o?.[k], S);
+const set = (p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((o,k)=>o[k], S)[last] = v; };
+
+/* ---------- 라우팅 ---------- */
+let role = 'start', loginRole = 'user', itemId = '', showNotes = false;
+const L = {mode:'login', id:'', pin:'', name:'', busy:false, issued:'', err:''};
+let CDRAFT = '';
+const app = document.getElementById('app');
+function readHash() {
+  const h = location.hash.slice(1);
+  showNotes = false;
+  if (h.startsWith('login-') && ROLE_NAME[h.slice(6)]) { role = 'login'; loginRole = h.slice(6); }
+  else if (h.startsWith('item-') && /^RT-[A-Z]{2}-\d{4}-\d{4}$/.test(h.slice(5))) { role = 'item'; if (itemId !== h.slice(5)) { itemId = h.slice(5); watchItem(itemId); } }
+  else if (ROLE_NAME[h]) { if (!ME) { location.hash = 'login-'+h; return; } role = ME.role===h ? h : 'mismatch'; loginRole = h; }
+  else role = 'start';
+  render(); window.scrollTo(0,0);
+}
+let toastT;
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 2800); }
+const seenKey = () => `retag-seen-${ME?.id}`;
+const unread = () => { if (!ME) return 0; let s = 0; try { s = +localStorage.getItem(seenKey()) || 0; } catch(e) {} return LIVE.notes.filter(n => (n.at||0) > s && n.from !== ME.id).length; };
+function bellBtn() { if (!ME) return ''; const n = unread(); return `<button class="bell" data-bell aria-label="알림 ${n}개">${pic('bell',22)}${n?`<span class="n">${n>9?'9+':n}</span>`:''}</button>`; }
+function notesPanel() {
+  if (!showNotes || !ME) return '';
+  let s = 0; try { s = +localStorage.getItem(seenKey()) || 0; } catch(e) {}
+  return `<div class="panel"><div class="row" style="padding-top:0"><b style="text-align:left">${esc(ME.id)} 알림</b><span class="live ${DB?'':'off'}">${DB?'실시간 연결됨':'연결 꺼짐'}</span></div>
+    ${LIVE.notes.length ? LIVE.notes.map(n => `<div class="nt ${(n.at||0)>s?'new':''}"><b>${esc(n.text)}</b><div class="mu sm">${ago(n.at)} · ${esc(n.from)}${/^item-RT-[A-Z]{2}-\d{4}-\d{4}$/.test(n.link||'')?` · <a href="#${n.link}" style="color:var(--forest)">이력 보기</a>`:''}</div></div>`).join('') : '<p class="mu sm" style="padding:10px 0">아직 알림이 없어요</p>'}</div>`;
+}
+function frame(title, steps, cur, body, backTo) {
+  return `<header class="hd">${backTo!==null?`<button class="back" data-back aria-label="이전">${'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'}</button>`:''}<span class="mark">re<i>:</i>tag</span><span class="right">${title}</span>${bellBtn()}</header>
+  ${notesPanel()}
+  ${steps?`<div class="prog" aria-label="${cur+1} / ${steps}단계">${Array.from({length:steps},(_,i)=>`<span class="${i<cur?'on':i===cur?'now':''}"></span>`).join('')}</div>`:''}
+  <main class="body">${body}</main>
+  <div class="foot"><a href="#start" style="color:var(--muted);font-size:12px">역할 다시 고르기</a>${ROLE_NAME[role]?` · <button data-reset="${role}">이 역할 처음부터</button>`:''}${ME?` · <button data-logout>${esc(ME.id)} 로그아웃</button>`:''}</div>`;
+}
+function render() {
+  const a = document.activeElement, bind = a?.dataset?.bind || (a?.dataset?.l ? 'L:'+a.dataset.l : a?.dataset?.c!==undefined ? 'C' : ''), pos = a?.selectionStart;
+  const f = {start:startView, login:loginView, mismatch:mismatchView, item:itemView, user:userView, company:companyView, brand:brandView}[role];
+  app.innerHTML = f(); drawQR(); save();
+  if (bind) { const sel = bind==='C' ? '[data-c]' : bind.startsWith('L:') ? `[data-l="${bind.slice(2)}"]` : `[data-bind="${bind}"]`; const el = app.querySelector(sel); if (el) { el.focus(); try { el.setSelectionRange(pos,pos); } catch(_) {} } }
+}
+
+/* ---------- 시작 ---------- */
+function startView() {
+  return `<header class="hd"><span class="mark">re<i>:</i>tag</span><span class="right">DESIGN LIFE REGISTRY · ${YEAR}</span>${bellBtn()}</header>${notesPanel()}
+  <main class="body">
+    <h1>오늘 어떤 역할로 re:tag를 써 볼까요?</h1>
+    ${ME?`<div class="me">${pic(ME.role==='user'?'user':ME.role==='company'?'ikea':'brand',22)}<div style="flex:1"><b>${esc(ME.id)}</b> <span>${esc(ME.name)} · ${ROLE_NAME[ME.role]}</span></div><a class="mini" style="background:var(--orange);border-color:var(--orange);color:#fff;text-decoration:none" href="#${ME.role}">내 화면</a></div>`:''}
+    <div class="roles">
+      <a class="role" href="#user"><span class="ic">${pic('user',34)}</span><span><span class="mu sm">개인 · 사용자</span><b>내 물건에 re:tag 붙이기</b></span></a>
+      <a class="role" href="#company"><span class="ic">${pic('ikea',34)}</span><span><span class="mu sm">기업 · IKEA 회수 검수 담당</span><b>반납된 물건 검수하기</b></span></a>
+      <a class="role" href="#brand"><span class="ic">${pic('brand',34)}</span><span><span class="mu sm">브랜드 · RE:FORM STUDIO 디자이너</span><b>회수 소재로 새 제품 만들기</b></span></a>
+    </div>
+    ${dbChecked && !DB ? '<div class="banner warn">지금은 실시간 연결을 쓸 수 없어요. 서버 설정을 확인해 주세요.</div>' : ''}
+  </main>`;
+}
+function mismatchView() {
+  return frame('역할 확인', 0, 0, `<h1>지금 ${esc(ME.id)}(${ROLE_NAME[ME.role]})로 로그인되어 있어요</h1><a class="btn" href="#${ME.role}">내 ${ROLE_NAME[ME.role]} 화면으로</a><button class="gh" data-logout data-then="${loginRole}">로그아웃하고 ${ROLE_NAME[loginRole]} ID로 로그인</button>`, 'start');
+}
+
+/* ---------- 로그인 · ID 발급 ---------- */
+const DEF_NAME = {user:'', company:'IKEA', brand:'RE:FORM STUDIO'};
+const ID_HINT = {user:'예: U-4821', company:'예: C-IKEA-31', brand:'예: B-REFORM-07'};
+function loginView() {
+  const r = loginRole;
+  if (L.issued) return frame(`${ROLE_NAME[r]} 로그인`, 0, 0, `<div class="eyebrow">ID 발급 완료</div><h1>나의 ${ROLE_NAME[r]} ID가 생겼어요</h1>
+    <div class="card"><div class="idbig num">${esc(L.issued)}</div></div>
+    <button class="btn" data-enter>시작하기</button>`, 'start');
+  const icon = r==='user'?'user':r==='company'?'ikea':'brand';
+  const nameLabel = {user:'이름 또는 닉네임', company:'기업 이름', brand:'브랜드 이름'}[r];
+  return frame(`${ROLE_NAME[r]} 로그인`, 0, 0, `<div class="eyebrow">${ROLE_NAME[r]}</div><h1 style="display:flex;gap:10px;align-items:center"><span class="role" style="padding:8px;border-radius:12px;border:0;background:var(--sand)">${pic(icon,28)}</span>${r==='user'?'사용자':r==='company'?'기업 · IKEA':'브랜드 · RE:FORM'}로 들어가기</h1>
+    <div class="tabs"><button data-lmode="login" aria-pressed="${L.mode==='login'}">ID로 로그인</button><button data-lmode="join" aria-pressed="${L.mode==='join'}">새 ID 발급</button></div>
+    ${L.mode==='login' ? `
+      <label class="field"><span>고유 ID</span><input data-l="id" value="${esc(L.id)}" placeholder="${ID_HINT[r]}" autocapitalize="characters" autocomplete="username"></label>
+      <label class="field"><span>PIN 4자리</span><input data-l="pin" type="password" inputmode="numeric" maxlength="4" value="${esc(L.pin)}" placeholder="••••" autocomplete="current-password"></label>`
+    : `
+      <label class="field"><span>${nameLabel}</span><input data-l="name" value="${esc(L.name)}" placeholder="${r==='user'?'예: 김도윤':esc(DEF_NAME[r])}"></label>
+      <label class="field"><span>PIN 4자리 정하기</span><input data-l="pin" type="password" inputmode="numeric" maxlength="4" value="${esc(L.pin)}" placeholder="••••" autocomplete="new-password"></label>`}
+    ${L.err?`<div class="banner warn">${esc(L.err)}</div>`:''}
+    <button class="btn" data-${L.mode} ${L.busy||!DB?'disabled':''}>${L.busy?'확인하는 중…':L.mode==='login'?'로그인':'ID 발급받기'}</button>
+    ${dbChecked && !DB ? '<div class="banner warn">실시간 연결을 쓸 수 없어 로그인할 수 없어요. 서버 설정을 확인해 주세요.</div>' : !dbChecked ? '<p class="mu sm" style="margin-top:8px">연결하는 중…</p>' : ''}`, 'start');
+}
+const slug = s => String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6) || 'CO';
+async function doJoin() {
+  const r = loginRole, name = (L.name.trim() || DEF_NAME[r]).slice(0,24);
+  if (!name) { L.err = '이름을 적어 주세요'; return render(); }
+  if (!/^\d{4}$/.test(L.pin)) { L.err = 'PIN은 숫자 4자리로 정해 주세요'; return render(); }
+  L.busy = true; L.err = ''; render();
+  let id = '';
+  try {
+    for (let i = 0; i < 6 && !id; i++) {
+      const c = r==='user' ? `U-${rnd(4)}` : `${r==='company'?'C':'B'}-${slug(name)}-${rnd(2)}`;
+      const s = await DB.doc('rt_accounts/'+c).get(); if (!s.exists) id = c;
+    }
+    if (!id) throw {code:'busy'};
+    await DB.doc('rt_accounts/'+id).set({id, role:r, name, pin:L.pin, at:Date.now()});
+    ME = {id, role:r, name}; L.issued = id;
+  } catch(e) { L.err = e?.code==='permission-denied' ? '저장 권한이 없어요. Firestore 규칙을 확인해 주세요.' : 'ID를 만들지 못했어요. 잠시 후 다시 시도해 주세요.'; }
+  L.busy = false; render();
+}
+async function doLogin() {
+  const r = loginRole, id = L.id.trim().toUpperCase();
+  if (!/^[UCB]-[A-Z0-9-]{2,16}$/.test(id)) { L.err = `ID 형식을 확인해 주세요 (${ID_HINT[r]})`; return render(); }
+  L.busy = true; L.err = ''; render();
+  try {
+    const s = await DB.doc('rt_accounts/'+id).get(), a = s.exists ? s.data() : null;
+    if (!a) L.err = '없는 ID예요. ‘새 ID 발급’으로 만들어 주세요.';
+    else if (a.role !== r) L.err = `이 ID는 ${ROLE_NAME[a.role]||'다른'} 계정이에요. 역할을 다시 골라 주세요.`;
+    else if (String(a.pin) !== L.pin) L.err = 'PIN이 맞지 않아요';
+    else { ME = {id, role:r, name:String(a.name||'')}; enter(); }
+  } catch(e) { L.err = '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'; }
+  L.busy = false; render();
+}
+function enter() {
+  try { localStorage.setItem(SESS, JSON.stringify(ME)); } catch(e) {}
+  Object.assign(L, {mode:'login', id:'', pin:'', name:'', issued:'', err:''});
+  load(); startLive(); location.hash = ME.role; readHash();
+}
+function logout(then) {
+  try { localStorage.removeItem(SESS); } catch(e) {}
+  ME = null; startLive(); load(); location.hash = then ? 'login-'+then : 'start'; readHash();
+}
+
+/* ---------- QR (물건마다) ---------- */
+const itemUrl = id => BASE_URL.startsWith('https://') ? `${BASE_URL}#item-${id}` : '';
+function drawQR() {
+  app.querySelectorAll('[data-qr]').forEach(el => {
+    const url = itemUrl(el.dataset.qr); if (!url) { el.textContent = 'QR 준비 중'; return; }
+    try { if (typeof qrcode !== 'function') throw 0; const q = qrcode(0,'M'); q.addData(url); q.make(); el.innerHTML = q.createSvgTag({cellSize:3, margin:0, scalable:true}); el.setAttribute('aria-label', `${el.dataset.qr} 이력 페이지 QR`); }
+    catch(e) { el.textContent = 'QR을 불러오지 못했어요'; }
+  });
+}
+const qrStrip = id => `<div class="qrw"><div class="qb" data-qr="${esc(id)}">QR</div><div><b style="font-size:14px">이 물건의 QR</b></div></div>`;
+
+/* ---------- 실시간 진행 상태 ---------- */
+function statusBlock(id) {
+  const r = LIVE.returns.find(x=>x.id===id), q = LIVE.requests.find(x=>x.itemId===id);
+  const it = (on, now, t, d) => `<div class="it ${on?(now?'now':''):'wait'}"><b>${t}</b>${d?`<div class="mu sm">${d}</div>`:''}</div>`;
+  if (r) { const st = r.status, k = {requested:0, received:1, inspected:2}[st] ?? 0;
+    return `<div class="card"><div class="row" style="padding-top:0"><h3>반납 진행 상황</h3><span class="live ${DB?'':'off'}">실시간</span></div><div class="tl" style="margin-top:8px">
+      ${it(true, k===0, '반납 신청', `${who(r.owner, r.ownerName)} · ${ago(r.at)}`)}
+      ${it(k>=1, k===1, 'IKEA 입고 확인', k>=1?`${who(r.receivedBy, r.receivedName)} · ${ago(r.receivedAt)}`:'')}
+      ${it(k>=2, k===2, k>=2?`검수 완료 · 확정 보상 ${fmt(r.reward)}P`:'검수 완료', k>=2?`${who(r.inspBy, r.inspName)} · ${esc(r.inspId)}`:'')}
+    </div></div>`; }
+  if (q) { const st = q.status, k = {pending:0, approved:1, rejected:1, done:2}[st] ?? 0;
+    return `<div class="card"><div class="row" style="padding-top:0"><h3>리디자인 진행 상황</h3><span class="live ${DB?'':'off'}">실시간</span></div><div class="tl" style="margin-top:8px">
+      ${it(true, k===0, '의뢰 접수', `${esc(q.want)} · ${ago(q.at)}`)}
+      ${st==='rejected' ? `<div class="it now"><b>브랜드가 반려했어요</b><div class="mu sm">${who(q.brand, q.brandName)}${q.reason?` · ${esc(q.reason)}`:''}</div></div>`
+        : it(k>=1, k===1, '브랜드 승인', k>=1?`${who(q.brand, q.brandName)} · ${ago(q.decidedAt)}`:'')}
+      ${st!=='rejected' ? it(k>=2, k===2, k>=2?`제작 완료 · ${esc(q.product)}`:'제작 완료', k>=2?esc(q.designId):'') : ''}
+    </div></div>`; }
+  return '';
+}
+
+/* ---------- 물건 이력 페이지 (QR로 열림) ---------- */
+function itemView() {
+  const I = ITEM;
+  const body = !DB ? '<div class="banner warn">서버에 연결할 수 없어요.</div>'
+    : !itemLoaded ? '<p class="mu" style="display:flex;gap:8px;align-items:center"><span class="spin"></span> 이력을 불러오는 중…</p>'
+    : !I ? `<h1>등록되지 않은 re:tag예요</h1>`
+    : `<div class="eyebrow">re:tag 이력</div><h1>${esc(I.name)}</h1>
+      <div class="tag"><span class="hole"></span><div class="id">${esc(I.id)}</div><h2>${esc(I.name)}</h2><div class="mu sm">${esc(I.cat)} · 사용 ${esc(I.years)}년 · 기록 ${fmt(I.recs)}건</div>
+        ${img(I.photo)?`<img src="${img(I.photo)}" alt="${esc(I.name)}">`:''}<div class="mu sm">예상 반납 가치</div><div class="val num">${fmt(I.value)}P</div>${qrStrip(I.id)}</div>
+      <div class="card">${row('소유자', who(I.owner, I.ownerName))}${row('상태', sigTag(I.sig))}${(Array.isArray(I.mats)?I.mats:[]).map(m=>row(`${esc(m.n)} · ${kg(m.kg)}`, `<span class="sm">${esc(m.id)}</span>`)).join('')}</div>
+      ${statusBlock(I.id)}
+      <h2>댓글 ${COMMENTS.length?`<span class="mu">${COMMENTS.length}</span>`:''}</h2>
+      <div class="card">${COMMENTS.length ? COMMENTS.map(c=>`<div class="cm"><div class="who">${esc(c.by)} <span>· ${esc(c.byName)} · ${ROLE_NAME[c.role]||''} · ${ago(c.at)}</span></div><p>${esc(c.text)}</p></div>`).join('') : '<p class="mu sm">아직 댓글이 없어요</p>'}</div>
+      ${ME ? `<label class="field"><span>${esc(ME.id)}로 댓글 쓰기</span><textarea rows="2" data-c placeholder="이 물건에 대한 이야기, 리폼 아이디어, 질문…">${esc(CDRAFT)}</textarea></label><button class="btn" data-comment>댓글 남기기</button>`
+        : `<div class="banner">댓글을 쓰려면 로그인해 주세요.</div><a class="gh" href="#start">역할 고르고 로그인하기</a>`}`;
+  return frame('물건 이력', 0, 0, body, 'start');
+}
+
+/* ---------- 계산 ---------- */
+const worst = c => { const v = [c?.s,c?.f,c?.c]; return v.includes('bad')?'bad':v.includes('more')?'more':v.includes('mid')?'mid':'good'; };
+function userValue() {
+  const U = S.user, A = U.mats.reduce((s,m)=>s+(+m.kg||0)*(MATS[m.n]?.[1]||0),0);
+  const w = worst(U.check), b = B[w];
+  let C = 0; U.recs.forEach(r => { C += RECS[r.type][1]; });
+  C = Math.min(20, C);
+  const total = w==='bad' ? 500 : Math.floor(A*b*(1+C/100));
+  const held = w==='more' ? Math.floor(A*(1+C/100)) : 0;
+  return {A, w, b, C, total, held};
+}
+
+/* ---------- 사용자 ---------- */
+const U_STEPS = 7;
+function userView() {
+  const U = S.user, st = U.step;
+  if (st===0) return frame('사용자', U_STEPS, 0, `<div class="eyebrow">1 · 물건 찍기</div><h1>re:tag를 붙일 물건을 찍어 주세요</h1>${photoBox('user.photo','사진 찍기','물건 전체가 보이게')}
+    ${AI && U.photo ? `<button class="ai" data-ai="user" ${aiBusy?'disabled':''}>${aiBusy?'<span class="spin"></span> 사진을 살펴보는 중…':'사진으로 정보 채우기'}</button>`:''}
+    <button class="btn" data-next="user" ${U.photo?'':'disabled'}>다음</button>`, null);
+  if (st===1) return frame('사용자', U_STEPS, 1, `<div class="eyebrow">2 · 물건 정보</div><h1>어떤 물건인가요?</h1>
+    <label class="field"><span>물건 이름</span><input data-bind="user.name" value="${esc(U.name)}" placeholder="예: 원목 의자"></label>
+    <div class="field"><span>제품군</span></div><div class="chips">${Object.keys(CATS).map(c=>`<button data-pick="user.cat" data-v="${c}" aria-pressed="${U.cat===c}">${c}</button>`).join('')}</div>
+    <label class="field"><span>사용한 기간 (년)</span><input type="number" inputmode="numeric" min="0" max="80" data-bind="user.years" value="${esc(U.years)}" placeholder="예: 5"></label>
+    <div class="field"><span>소재 구성 · 대략적인 무게</span></div>
+    ${U.mats.map((m,i)=>matRow('user.mats',m,i)).join('')}
+    <button class="add" data-addmat="user.mats">+ 소재 추가</button>
+    <button class="btn" data-next="user">다음</button>`);
+  if (st===2) return frame('사용자', U_STEPS, 2, `<div class="eyebrow">3 · 상태 점검</div><h1>물건을 직접 살펴보고 골라 주세요</h1>${CHECK.map(([k,t,q,os])=>`<div class="q"><b>${t}</b><div class="opts">${os.map(([v,l])=>`<button class="opt" data-pick="user.check.${k}" data-v="${v}" aria-pressed="${U.check[k]===v}">${sigTag(v)}<span>${l}</span></button>`).join('')}</div></div>`).join('')}
+    <button class="btn" data-next="user">다음</button>`);
+  if (st===3) { const v = userValue(), d = U.draft;
+    return frame('사용자', U_STEPS, 3, `<div class="eyebrow">4 · 기록 남기기 (선택)</div><h1>이 물건을 어떻게 써 왔나요?</h1><div class="card">${row('지금 기록 보너스',`+${v.C}%`)}</div>
+      ${U.recs.map((r,i)=>`<div class="card rec">${r.photo?`<img src="${r.photo}" alt="">`:''}<div style="flex:1"><b>${RECS[r.type][0]} · +${RECS[r.type][1]}%</b><div class="mu sm">${esc(r.memo)}</div></div><button class="x" data-delrec="${i}" aria-label="기록 삭제">×</button></div>`).join('')}
+      <div class="card"><h3>새 기록</h3>
+        <div class="chips" style="margin-top:8px">${Object.entries(RECS).map(([k,r])=>`<button data-pick="user.draft.type" data-v="${k}" aria-pressed="${d.type===k}">${r[0]}</button>`).join('')}</div>
+        ${photoBox('user.draft.photo','증빙 사진 찍기',RECS[d.type][2],'sm')}
+        <label class="field" style="margin-top:10px"><span>무엇을 했나요?</span><input data-bind="user.draft.memo" value="${esc(d.memo)}" placeholder="${esc(RECS[d.type][2])}"></label>
+        <button class="gh" data-addrec ${d.photo?'':'disabled style="opacity:.5"'}>기록 추가 ${d.photo?'':'· 사진이 필요해요'}</button></div>
+      <button class="btn" data-next="user">${U.recs.length?'다음':'기록 없이 다음'}</button>`); }
+  if (st===4) { const v = userValue(); ensureUserIds();
+    return frame('사용자', U_STEPS, 4, `<div class="eyebrow">5 · re:tag 발급</div><h1>당신의 물건에 re:tag가 생겼어요</h1>
+      <div class="tag"><span class="hole"></span><div class="id">${U.id}</div><h2>${esc(U.name)}</h2><div class="mu sm">${U.cat} · 사용 ${esc(U.years)}년 · 기록 ${U.recs.length}건 · 소유자 ${esc(ME.id)}</div>
+        <img src="${U.photo}" alt="내가 찍은 물건"><div class="mu sm">예상 반납 가치</div><div class="val num">${fmt(v.total)}P</div>${qrStrip(U.id)}</div>
+      <div class="card"><h3>이렇게 계산했어요</h3>
+        ${U.mats.map(m=>row(`${m.n} ${kg(m.kg)} × ${fmt(MATS[m.n][1])}P`, `${fmt((+m.kg||0)*MATS[m.n][1])}P`)).join('')}
+        ${row('A 기본 소재 가치',`${fmt(v.A)}P`)}${row('B 상태',`${sigTag(v.w)} ×${v.b}`)}${row(`C 기록 보너스 (${U.recs.length}건)`,`+${v.C}%`)}
+        ${v.w==='more'?`<div class="banner">‘확인이 필요해요’ 항목이 있어서 검사 전까지 ${fmt(v.held)}P는 보류돼요.</div>`:''}
+        ${v.w==='bad'?'<div class="banner warn">재사용이 어려워 재활용 경로로 가요. 기본 500P가 적립돼요.</div>':''}</div>
+      <div class="card"><h3>소재 이력</h3>${U.mats.map(m=>row(`${m.n} · ${kg(m.kg)}`, `<span class="sm">${m.id}</span>`)).join('')}</div>
+      <a class="gh" href="#item-${U.id}">이력 페이지 · 댓글 보기</a>
+      <button class="btn" data-next="user">이 물건의 다음 생애 고르기</button>`); }
+  if (st===5) { const c = U.choice, p = U.plan;
+    const opt = (k,t,d) => `<button class="card tap" style="${c===k?'border:2px solid var(--forest)':''}" data-pick="user.choice" data-v="${k}" aria-pressed="${c===k}"><h3>${t}</h3></button>`;
+    const form = c==='keep' ? `<div class="card"><label class="field"><span>다음 관리 알림</span><select data-bind="user.plan.every"><option value="">고르세요</option>${['1개월 뒤','3개월 뒤','6개월 뒤','1년 뒤'].map(o=>`<option ${p.every===o?'selected':''}>${o}</option>`).join('')}</select></label></div>`
+      : c==='return' ? `<div class="card"><div class="field"><span>회수 방식</span></div><div class="chips">${['방문 회수','매장 반납'].map(o=>`<button data-pick="user.plan.how" data-v="${o}" aria-pressed="${p.how===o}">${o}</button>`).join('')}</div>
+          <label class="field"><span>${p.how==='매장 반납'?'반납할 매장':'회수 장소'}</span><input data-bind="user.plan.where" value="${esc(p.where||'')}" placeholder="${p.how==='매장 반납'?'예: IKEA 고양점':'예: 우리 집 현관 앞'}"></label>
+          <label class="field"><span>희망 날짜</span><input type="date" data-bind="user.plan.when" value="${esc(p.when||'')}"></label></div>`
+      : c==='redesign' ? `<div class="card"><div class="field"><span>무엇으로 다시 만들까요?</span></div><div class="chips">${(MAKES[U.cat]||[]).map(o=>`<button data-pick="user.plan.want" data-v="${o}" aria-pressed="${p.want===o}">${o}</button>`).join('')}</div>
+          <label class="field"><span>직접 쓰기</span><input data-bind="user.plan.want" value="${esc(p.want||'')}" placeholder="원하는 형태"></label>
+          <div class="field"><span>꼭 남기고 싶은 부분</span></div><div class="chips">${U.mats.map(m=>`<button data-toggle="user.plan.keep" data-v="${m.n}" aria-pressed="${(p.keep||[]).includes(m.n)}">${m.n}</button>`).join('')}</div>
+          ${photoBox('user.plan.ref','참고 이미지 찍기 (선택)','원하는 느낌의 사진이나 스케치','sm')}</div>` : '';
+    return frame('사용자', U_STEPS, 5, `<div class="eyebrow">6 · 다음 생애</div><h1>이 물건은 앞으로 어떻게 할까요?</h1>
+      ${opt('keep','계속 쓰기','기록을 이어 가며 계속 사용해요')}${opt('return','반납하기','IKEA가 회수하고, 실물 검사 후 보상을 확정해요')}${opt('redesign','리디자인 의뢰','RE:FORM 스튜디오가 이 소재로 새 제품을 만들어요')}
+      ${form}<button class="btn" data-next="user" ${c?'':'disabled'}>결정하기</button>`); }
+  /* 6: 최종 카드 */
+  const v = userValue(), p = U.plan;
+  const res = U.choice==='keep' ? ['계속 쓰기', `${esc(p.every)} 관리 알림을 보내 드릴게요. 기록이 쌓일수록 가치가 올라가요.`]
+    : U.choice==='return' ? ['반납 신청 완료', `${esc(p.how)} · ${esc(p.where)} · ${esc(p.when)}. 저장된 견적 ${fmt(v.total)}P는 IKEA 검사 후 확정돼요.`]
+    : ['리디자인 의뢰 접수', `${esc(p.want)}(으)로 다시 만들어요.${(p.keep||[]).length?` ${p.keep.join(', ')}의 흔적을 남겨요.`:''} RE:FORM 스튜디오가 승인하면 여기에 바로 표시돼요.`];
+  return frame('사용자', U_STEPS, 6, `<div class="eyebrow">결과</div><h1>${res[0]}</h1>
+    <div class="tag"><span class="hole"></span><div class="id">${U.id}</div><h2>${esc(U.name)}</h2><img src="${U.photo}" alt="내가 찍은 물건"><div class="mu sm">예상 반납 가치</div><div class="val num">${fmt(v.total)}P</div>${qrStrip(U.id)}</div>
+    <div class="card"><p>${res[1]}</p></div>
+    ${statusBlock(U.id)}
+    <div class="card tl"><div class="it"><b>${YEAR-(+U.years||0)} · ${esc(U.name)}</b><div class="mu sm">내가 쓰기 시작</div></div><div class="it"><b>${YEAR} · re:tag 발급</b><div class="mu sm">상태 ${SIG[v.w][0]} · 기록 ${U.recs.length}건</div></div><div class="it now"><b>다음 · ${res[0]}</b></div></div>
+    <a class="btn" href="#item-${U.id}">이력 페이지 · 댓글 보기</a>
+    <button class="gh" data-reset="user">다른 물건으로 다시 하기</button>`);
+}
+const matRow = (path, m, i) => `<div class="mat"><label class="field" style="margin:0"><span>소재</span><select data-bind="${path}.${i}.n"><option value="">고르세요</option>${Object.keys(MATS).map(n=>`<option ${m.n===n?'selected':''}>${n}</option>`).join('')}</select></label><label class="field" style="margin:0"><span>무게 kg</span><input type="number" inputmode="decimal" step="0.1" min="0" data-bind="${path}.${i}.kg" value="${esc(m.kg)}" placeholder="0.0"></label><button class="x" data-delmat="${path}" data-i="${i}" aria-label="소재 삭제">×</button></div>`;
+function ensureUserIds() {
+  const U = S.user; if (!U.id) U.id = `RT-${CATS[U.cat][0]}-${YEAR}-${rnd()}`;
+  U.mats.forEach((m,i)=>{ if (!m.id) m.id = `MAT-${MATS[m.n][0]}-${YEAR-(+U.years||0)}-${rnd()}-${'ABCDEFG'[i]}`; });
+}
+function userCheck(st) {
+  const U = S.user;
+  if (st===1) { if (!U.name.trim()) return '물건 이름을 적어 주세요'; if (!U.cat) return '제품군을 골라 주세요'; if (U.years==='') return '사용한 기간을 적어 주세요'; if (!U.mats.length) return '소재를 하나 이상 추가해 주세요'; if (U.mats.some(m=>!m.n || !(+m.kg>0))) return '소재와 무게를 모두 채워 주세요'; }
+  if (st===2 && CHECK.some(([k])=>!U.check[k])) return '세 항목을 모두 골라 주세요';
+  if (st===3) ensureUserIds();
+  if (st===5) { const p = U.plan; if (U.choice==='keep' && !p.every) return '관리 알림 주기를 골라 주세요'; if (U.choice==='return' && (!p.how || !p.where?.trim() || !p.when)) return '회수 방식, 장소, 날짜를 모두 채워 주세요'; if (U.choice==='redesign' && !p.want?.trim()) return '무엇으로 만들지 골라 주세요'; }
+  return '';
+}
+async function userAfter(prev) {
+  const U = S.user;
+  if (prev===3) { const v = userValue(), ph = await thumb(U.photo);
+    W(() => DB.doc('rt_items/'+U.id).set({id:U.id, name:U.name.trim().slice(0,40), cat:U.cat, years:String(U.years), recs:U.recs.length, mats:U.mats.map(m=>({n:m.n, kg:+m.kg, id:m.id})), photo:ph, owner:ME.id, ownerName:ME.name, value:v.total, sig:v.w, at:Date.now()})); }
+  if (prev===5) { const v = userValue(), p = U.plan, link = 'item-'+U.id;
+    W(() => DB.doc('rt_items/'+U.id).update({choice:U.choice}));
+    if (U.choice==='return' && !LIVE.returns.find(r=>r.id===U.id)) { const ph = await thumb(U.photo);
+      if (await W(() => DB.doc('rt_returns/'+U.id).set({id:U.id, name:U.name.trim().slice(0,40), cat:U.cat, photo:ph, mats:U.mats.map(m=>({n:m.n, kg:+m.kg, id:m.id})), owner:ME.id, ownerName:ME.name, how:p.how, where:String(p.where).slice(0,60), when:p.when, est:v.total, status:'requested', at:Date.now()})))
+        note('role:company', `${ME.id}님이 ${U.name.trim().slice(0,20)} 반납을 신청했어요`, link); }
+    if (U.choice==='redesign' && !LIVE.requests.find(r=>r.itemId===U.id)) { const ph = await thumb(U.photo);
+      if (await W(() => DB.doc('rt_requests/'+U.id).set({itemId:U.id, name:U.name.trim().slice(0,40), cat:U.cat, photo:ph, want:String(p.want).trim().slice(0,40), keep:p.keep||[], mats:U.mats.map(m=>({n:m.n, kg:+m.kg, id:m.id})), owner:ME.id, ownerName:ME.name, status:'pending', at:Date.now()})))
+        note('role:brand', `${ME.id}님이 ${String(p.want).slice(0,20)} 리디자인을 의뢰했어요`, link); }
+  }
+}
+
+/* ---------- 기업 (IKEA) ---------- */
+const C_STEPS = 6;
+function companyView() {
+  const C = S.company, st = C.step;
+  if (st===0) { const from = LIVE.returns.filter(r => r.status==='requested' || (r.receivedBy===ME.id && r.status==='received'));
+    const done = LIVE.returns.filter(r => r.inspBy===ME.id && r.status==='inspected').slice(0,5);
+    return frame('기업 · IKEA', C_STEPS, 0, `<div class="eyebrow">1 · 입고 접수</div><h1>당신은 IKEA 회수·검수 담당이에요</h1><div class="card"><div class="row" style="padding-top:0"><h3>반납 신청된 물건</h3><span class="live ${DB?'':'off'}">실시간</span></div>
+        ${from.length ? from.map(r=>`<button class="card tap" style="margin-top:8px;${C.from===r.id?'border:2px solid var(--forest)':''}" data-from="${esc(r.id)}"><div class="rec">${img(r.photo)?`<img src="${img(r.photo)}" alt="">`:''}<div style="flex:1"><b>${esc(r.name)}</b> <span class="pill ${r.status==='received'?'ok':'hot'}">${r.status==='received'?'입고 확인함':'새 신청'}</span><div class="mu sm">${esc(r.id)} · ${esc(r.cat)} · ${who(r.owner, r.ownerName)}</div><div class="mu sm">${esc(r.how)} · ${esc(r.where)} · ${esc(r.when)}</div></div></div></button>`).join('')
+          : '<p class="mu sm" style="margin-top:6px">아직 신청이 없어요</p>'}</div>
+      ${done.length?`<div class="card"><h3>내가 검수 완료한 물건</h3>${done.map(r=>row(`<a href="#item-${esc(r.id)}" style="color:var(--ink)">${esc(r.name)}</a>`, `${fmt(r.reward)}P`)).join('')}</div>`:''}
+      <div class="field"><span>제품군</span></div><div class="chips">${Object.keys(CATS).map(c=>`<button data-pick="company.cat" data-v="${c}" aria-pressed="${C.cat===c}">${c}</button>`).join('')}</div>
+      <button class="btn" data-next="company" ${C.cat?'':'disabled'}>다음</button>`, null); }
+  if (st===1) { const fd = C.fromData;
+    return frame('기업 · IKEA', C_STEPS, 1, `<div class="eyebrow">2 · 입고 스캔</div><h1>도착한 물건을 찍어 기록하세요</h1><div class="photos3">${photoBox('company.photos.all','전체 *','')}${photoBox('company.photos.label','라벨·태그','')}${photoBox('company.photos.dmg','손상 부위','')}</div>
+    <h2>신청 정보와 실물이 같나요?</h2><p class="mu sm" style="margin-bottom:8px">${fd?`신청: ${esc(fd.name)} · ${(fd.mats||[]).map(m=>esc(m.n)).join(' · ')} · ${who(fd.owner, fd.ownerName)}`:''}</p>
+    <div class="opts"><button class="opt" data-pick="company.same" data-v="yes" aria-pressed="${C.same==='yes'}">네, 같아요</button><button class="opt" data-pick="company.same" data-v="no" aria-pressed="${C.same==='no'}">아니요, 다른 점이 있어요</button></div>
+    ${C.same==='no'?`<div class="card" style="margin-top:10px"><label class="field"><span>무엇이 다른가요?</span><input data-bind="company.why" value="${esc(C.why)}" placeholder="예: 쿠션이 빠져 있어요"></label>
+      <div class="banner warn">격리 구역으로 옮기고 관리자 대조를 요청해요.</div><button class="gh" data-resolve ${C.why.trim()?'':'disabled style="opacity:.5"'}>${C.resolved?'대조 완료 · 정보 수정됨':'관리자 대조 후 정보 수정하기'}</button></div>`:''}
+    <button class="btn" data-next="company">입고 확정</button>`); }
+  if (st===2) return frame('기업 · IKEA', C_STEPS, 2, `<div class="eyebrow">3 · 분리와 실측</div><h1>어떤 소재로 나눌 수 있나요?</h1>${C.parts.map((m,i)=>`<div class="card"><div class="mat" style="margin:0">${matRow('company.parts',m,i).replace('<div class="mat">','').replace(/<\/div>$/,'')}</div><label class="field" style="margin:8px 0 0"><span>부위</span><input data-bind="company.parts.${i}.part" value="${esc(m.part||'')}" placeholder="예: 다리, 좌판, 프레임"></label></div>`).join('')}
+    <button class="add" data-addmat="company.parts">+ 소재 추가</button>
+    <button class="btn" data-next="company">다음</button>`);
+  if (st===3) return frame('기업 · IKEA', C_STEPS, 3, `<div class="eyebrow">4 · 실물 검사</div><h1>소재마다 직접 검사하세요</h1>${AI && C.photos.all ? `<button class="ai" data-ai="company" ${aiBusy?'disabled':''}>${aiBusy?'<span class="spin"></span> 사진을 살펴보는 중…':'전체 사진으로 검사 의견 받기'}</button>`:''}
+    ${C.parts.map((m,i)=>{ const ins = C.insp[i]||{}; return `<div class="card"><h3>${m.n}${m.part?` · ${esc(m.part)}`:''} · ${kg(m.kg)}</h3>${CHECK.map(([k,t])=>`<div class="field" style="margin:10px 0 0"><span>${t}</span><div class="chips" style="margin:0">${Object.keys(SIG).map(v=>`<button data-pick="company.insp.${i}.${k}" data-v="${v}" aria-pressed="${ins[k]===v}" style="font-size:13px;padding:7px 10px">${SIG[v][0]}</button>`).join('')}</div></div>`).join('')}</div>`; }).join('')}
+    <button class="btn" data-next="company">다음</button>`);
+  if (st===4) return frame('기업 · IKEA', C_STEPS, 4, `<div class="eyebrow">5 · 처리 경로</div><h1>소재마다 갈 길을 정하세요</h1>${C.parts.map((m,i)=>{ const w = worst(C.insp[i]); const pth = C.paths[i] || ROUTE(w); C.paths[i] = pth; return `<div class="card"><div class="row" style="padding-top:0"><span><b>${m.n}</b>${m.part?` · ${esc(m.part)}`:''}</span>${sigTag(w)}</div><label class="field" style="margin:8px 0 0"><span>처리 경로</span><select data-bind="company.paths.${i}">${PATHS.map(p=>`<option ${p===pth?'selected':''}>${p}</option>`).join('')}</select></label></div>`; }).join('')}
+    <button class="btn" data-next="company">검수 확정</button>`);
+  /* 5: 리포트 */
+  ensureCompanyIds();
+  const reuse = C.parts.map((m,i)=>({...m, i, path:C.paths[i], w:worst(C.insp[i])})).filter(p=>p.path.includes('재사용'));
+  const A = companyReward();
+  const posted = LIVE.pool.filter(p => p.insp===C.id);
+  const pst = p => p.status==='shipped' ? `<span class="pill ok">출고 완료 → ${esc(p.by)}</span>` : p.status==='requested' ? `<button class="mini go" data-ship="${esc(p.id)}">${esc(p.by)} 요청 · 출고 확인</button>` : '<span class="pill">공급 대기</span>';
+  return frame('기업 · IKEA', C_STEPS, 5, `<div class="eyebrow">검수 리포트</div><h1>${reuse.length?`${kg(reuse.reduce((s,p)=>s+(+p.kg||0),0))}를 다시 쓸 수 있어요`:'다시 쓸 수 있는 소재가 없어요'}</h1>
+    <div class="tag"><span class="hole"></span><div class="id">${C.id}${C.from?` · ${esc(C.from)}`:''}</div><h2>${C.cat} 검수</h2>${C.photos.all?`<img src="${C.photos.all}" alt="입고 사진">`:''}<div class="mu sm">반납자 보상 (상태 반영 소재 가치)</div><div class="val num">${fmt(A)}P</div><div class="mu sm">검수 담당 ${esc(ME.id)}</div></div>
+    ${C.from?`<div class="banner ok">${who(C.fromData?.owner, C.fromData?.ownerName)}님 화면에 검수 결과와 ${fmt(A)}P가 전달됐어요.</div>`:''}
+    ${C.same==='no'?`<div class="banner">입고 시 차이: ${esc(C.why)} · 관리자 대조 후 정보 수정</div>`:''}
+    <div class="card"><h3>소재별 판정</h3>${C.parts.map((m,i)=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b style="text-align:left">${m.n}${m.part?` · ${esc(m.part)}`:''} · ${kg(m.kg)}</b>${sigTag(worst(C.insp[i]))}</div><div class="mu sm">구조 ${SIG[C.insp[i].s][0]} · 표면 ${SIG[C.insp[i].f][0]} · 오염 ${SIG[C.insp[i].c][0]} → ${C.paths[i]}</div>${C.paths[i].includes('재사용')?`<div class="sm" style="color:var(--forest);font-weight:700">${m.id}</div>`:''}</div>`).join('')}</div>
+    ${reuse.length?`<button class="btn" data-post ${C.posted?'disabled':''}>${C.posted?'공급 게시 완료':'재사용 소재를 RE:FORM에 공급 게시'}</button>`:''}
+    ${posted.length?`<div class="card"><div class="row" style="padding-top:0"><h3>게시한 소재</h3><span class="live ${DB?'':'off'}">실시간</span></div>${posted.map(p=>`<div class="row"><span>${esc(p.n)} · ${kg(p.kg)}<div class="mu sm">${esc(p.id)}</div></span>${pst(p)}</div>`).join('')}</div>`:''}
+    ${C.from?`<a class="gh" href="#item-${esc(C.from)}">이 물건 이력 · 댓글 보기</a>`:''}
+    <button class="gh" data-reset="company">다른 물건 검수하기</button>`);
+}
+function ensureCompanyIds() {
+  const C = S.company; if (!C.id) C.id = `INSP-${CATS[C.cat][0]}-${YEAR}-${rnd()}`;
+  C.parts.forEach((m,i)=>{ if (!m.id) m.id = `MAT-${MATS[m.n][0]}-${YEAR}-${rnd()}-${'ABCDEFG'[i]}`; });
+}
+const companyReward = () => S.company.parts.reduce((s,m,i)=>s+(+m.kg||0)*MATS[m.n][1]*B[worst(S.company.insp[i])],0);
+function companyCheck(st) {
+  const C = S.company;
+  if (st===1) { if (!C.photos.all) return '전체 사진을 찍어 주세요'; if (!C.same) return '신청 정보와 같은지 골라 주세요'; if (C.same==='no' && !C.resolved) return '관리자 대조를 마쳐 주세요';
+    if (!C.parts.length) { const r = C.fromData; C.parts = r ? (r.mats||[]).filter(m=>MATS[m.n]).map(m=>({n:m.n, kg:String(m.kg), part:''})) : []; } }
+  if (st===2) { if (!C.parts.length) return '소재를 하나 이상 추가해 주세요'; if (C.parts.some(m=>!m.n || !(+m.kg>0))) return '소재와 무게를 모두 채워 주세요'; }
+  if (st===3 && C.parts.some((m,i)=>CHECK.some(([k])=>!(C.insp[i]||{})[k]))) return '모든 소재의 세 항목을 골라 주세요';
+  if (st===4) { C.parts.forEach((m,i)=>{ if (!C.paths[i]) C.paths[i] = ROUTE(worst(C.insp[i])); }); ensureCompanyIds(); }
+  return '';
+}
+async function companyAfter(prev) {
+  const C = S.company; if (!C.from) return;
+  const r = LIVE.returns.find(x=>x.id===C.from), link = 'item-'+C.from;
+  if (prev===1 && r && r.status==='requested') {
+    if (await W(() => DB.doc('rt_returns/'+C.from).update({status:'received', receivedBy:ME.id, receivedName:ME.name, receivedAt:Date.now()})))
+      note(r.owner, `${ME.name}(${ME.id})가 ${String(r.name).slice(0,20)} 입고를 확인했어요`, link); }
+  if (prev===4 && r && r.status!=='inspected') { const A = Math.round(companyReward());
+    if (await W(() => DB.doc('rt_returns/'+C.from).update({status:'inspected', reward:A, inspId:C.id, inspBy:ME.id, inspName:ME.name, inspAt:Date.now()})))
+      note(r.owner, `${String(r.name).slice(0,20)} 검수 완료 · 확정 보상 ${fmt(A)}P`, link); }
+}
+
+/* ---------- 브랜드 (RE:FORM) ---------- */
+const B_STEPS = 6;
+function brandView() {
+  const R = S.brand, st = R.step;
+  const makeName = R.makeCustom.trim() || R.make;
+  if (st===0) { const pend = LIVE.requests.filter(q=>q.status==='pending'), mine = LIVE.requests.filter(q=>q.brand===ME.id && q.status==='approved');
+    const reqCard = (q, btns) => `<div class="card" style="margin:8px 0 0;${R.req===q.itemId?'border:2px solid var(--forest)':''}"><div class="rec">${img(q.photo)?`<img src="${img(q.photo)}" alt="">`:''}<div style="flex:1"><b>${esc(q.name)} → ${esc(q.want)}</b><div class="mu sm">${who(q.owner, q.ownerName)} · ${ago(q.at)}</div>${(q.keep||[]).length?`<div class="mu sm">남길 부분: ${(q.keep||[]).map(esc).join(', ')}</div>`:''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${btns}<a class="mini no" href="#item-${esc(q.itemId)}" style="text-decoration:none">이력 · 댓글</a></div></div>`;
+    return frame('브랜드 · RE:FORM', B_STEPS, 0, `<div class="eyebrow">1 · 만들 제품</div><h1>당신은 RE:FORM 디자이너예요. 무엇을 만들까요?</h1>
+    <div class="card"><div class="row" style="padding-top:0"><h3>받은 리디자인 의뢰</h3><span class="live ${DB?'':'off'}">실시간</span></div>
+      ${pend.length||mine.length ? pend.map(q=>reqCard(q, `<button class="mini go" data-approve="${esc(q.itemId)}">승인</button><button class="mini no" data-reject="${esc(q.itemId)}">반려</button>`)).join('') + mine.map(q=>reqCard(q, `<span class="pill ok" style="align-self:center">승인함</span><button class="mini" data-usereq="${esc(q.itemId)}" ${R.req===q.itemId?'disabled':''}>${R.req===q.itemId?'이 의뢰로 만드는 중':'이 의뢰로 만들기'}</button>`)).join('')
+        : '<p class="mu sm" style="margin-top:6px">아직 의뢰가 없어요</p>'}</div>
+    ${Object.entries(MAKES).map(([c,ms])=>`<div class="mu sm" style="margin:6px 0">${c}</div><div class="chips">${ms.map(m=>`<button data-pick="brand.make" data-v="${m}" aria-pressed="${R.make===m && !R.makeCustom.trim()}">${m}</button>`).join('')}</div>`).join('')}
+    <label class="field"><span>직접 쓰기</span><input data-bind="brand.makeCustom" value="${esc(R.makeCustom)}" placeholder="만들고 싶은 제품"></label>
+    <label class="field"><span>몇 개 만들까요?</span><input type="number" min="1" max="20" inputmode="numeric" data-bind="brand.count" value="${esc(R.count)}"></label>
+    ${photoBox('brand.sketch','스케치나 참고 이미지 찍기 (선택)','종이에 그려서 찍어도 좋아요','sm')}
+    <button class="btn" data-next="brand">다음</button>`, null); }
+  if (st===1) { const d = R.draft, pool = LIVE.pool.filter(p => p.status==='open' || p.by===ME.id);
+    const pbtn = p => p.by===ME.id ? (p.status==='shipped' ? '<span class="pill ok">출고 완료 ✓</span>' : '<span class="pill">요청함 · 출고 대기</span>') : `<button class="mini" data-take="${esc(p.id)}">공급 요청</button>`;
+    return frame('브랜드 · RE:FORM', B_STEPS, 1, `<div class="eyebrow">2 · 소재 확보</div><h1>${esc(makeName)}에 쓸 소재를 모으세요</h1><div class="card"><div class="row" style="padding-top:0"><h3>IKEA 공급 게시 소재</h3><span class="live ${DB?'':'off'}">실시간</span></div>${pool.length ? pool.map(p=>`<div class="row"><span>${esc(p.n)} · ${kg(p.kg)}<div class="mu sm">${esc(p.id)} · ${esc(p.from)}</div></span>${pbtn(p)}</div>`).join('') : '<p class="mu sm" style="margin-top:6px">게시된 소재가 없어요</p>'}</div>
+      ${R.stock.length?`<div class="card"><h3>확보한 소재</h3>${R.stock.map((s,i)=>`<div class="rec" style="margin-top:8px">${s.photo?`<img src="${s.photo}" alt="">`:''}<div style="flex:1"><b>${esc(s.n)} · ${kg(s.kg)}</b><div class="mu sm">${esc(s.id)} · ${esc(s.src)}</div></div><button class="x" data-delstock="${i}" aria-label="삭제">×</button></div>`).join('')}</div>`:''}
+      <div class="card"><h3>소재 직접 찍어 등록</h3><div style="margin-top:8px">${photoBox('brand.draft.photo','소재 사진 찍기','나무 조각, 천, 금속 부품 등','sm')}</div>
+        ${AI && d.photo ? `<button class="ai" data-ai="brand" ${aiBusy?'disabled':''}>${aiBusy?'<span class="spin"></span> 살펴보는 중…':'사진으로 소재 알아보기'}</button>`:''}
+        <div class="mat" style="grid-template-columns:minmax(0,1fr) 96px;margin-top:10px"><label class="field" style="margin:0"><span>소재</span><select data-bind="brand.draft.mat"><option value="">고르세요</option>${Object.keys(MATS).map(n=>`<option ${d.mat===n?'selected':''}>${n}</option>`).join('')}</select></label><label class="field" style="margin:0"><span>무게 kg</span><input type="number" step="0.1" min="0" inputmode="decimal" data-bind="brand.draft.kg" value="${esc(d.kg)}" placeholder="0.0"></label></div>
+        <label class="field" style="margin-top:10px"><span>어디서 왔나요?</span><input data-bind="brand.draft.src" value="${esc(d.src)}" placeholder="예: 오래된 책장 선반"></label>
+        <button class="gh" data-addstock>소재 등록</button></div>
+      <button class="btn" data-next="brand">다음</button>`); }
+  if (st===2) { const cnt = Math.max(1, +R.count||1), need = R.stock.map((s,i)=>(+R.use[i]||0)*cnt), have = R.stock.map(s=>+s.kg||0);
+    const short = need.some((n,i)=>n>have[i]+1e-9), total = need.reduce((a,b)=>a+b,0);
+    return frame('브랜드 · RE:FORM', B_STEPS, 2, `<div class="eyebrow">3 · 설계</div><h1>${esc(makeName)} 1개에 얼마나 쓸까요?</h1>${R.stock.map((s,i)=>`<div class="card"><div class="row" style="padding-top:0"><b style="text-align:left">${esc(s.n)}</b><span class="mu sm">보유 ${kg(s.kg)}</span></div><label class="field" style="margin:8px 0 0"><span>1개당 투입 kg</span><input type="number" step="0.1" min="0" inputmode="decimal" data-bind="brand.use.${i}" data-live value="${esc(R.use[i]??'')}" placeholder="0.0"></label>
+        <div class="mu sm" style="margin-top:6px">필요 ${kg(need[i])} · 남음 <b style="color:${need[i]>have[i]?'var(--sig-bad)':'var(--forest)'}">${kg(have[i]-need[i])}</b></div></div>`).join('')}
+      ${short?'<div class="banner warn">보유량보다 많이 써요. 투입량이나 개수를 줄이거나, 소재를 더 확보하세요.</div>':total?`<div class="banner ok">총 ${kg(total)} 투입 · 확보한 소재의 ${Math.round(total/have.reduce((a,b)=>a+b,0)*100)}%를 써요.</div>`:''}
+      <button class="btn" data-next="brand">다음</button>`); }
+  if (st===3) return frame('브랜드 · RE:FORM', B_STEPS, 3, `<div class="eyebrow">4 · 제작 기록</div><h1>만드는 과정을 남기세요</h1>
+    ${photoBox('brand.workPhoto','제작 사진 찍기','가공 중이거나 완성된 모습')}
+    <label class="field" style="margin-top:12px"><span>원래 소재의 어떤 흔적을 남겼나요?</span><textarea rows="3" data-bind="brand.keep" placeholder="예: 의자 다리의 스크래치를 그대로 살렸어요">${esc(R.keep)}</textarea></label>
+    <button class="btn" data-next="brand">새 DESIGN ID 등록</button>`);
+  /* 4: 결과 */
+  const cnt = Math.max(1, +R.count||1); ensureBrandIds();
+  const total = R.stock.reduce((s,_,i)=>s+(+R.use[i]||0)*cnt,0), have = R.stock.reduce((s,x)=>s+(+x.kg||0),0);
+  return frame('브랜드 · RE:FORM', B_STEPS, 4, `<div class="eyebrow">결과</div><h1>${esc(makeName)} ${cnt}개가 새 이력을 시작해요</h1>
+    <div class="tag"><span class="hole"></span><div class="id">${R.id[0]}${cnt>1?` 외 ${cnt-1}개`:''}</div><h2>${esc(makeName)}</h2>${R.workPhoto||R.sketch?`<img src="${R.workPhoto||R.sketch}" alt="제작 사진">`:''}<div class="mu sm">회수 소재 사용률</div><div class="val num">${have?Math.round(total/have*100):0}%</div><div class="mu sm">디자이너 ${esc(ME.id)}</div></div>
+    ${R.req?`<div class="banner ok">의뢰한 사용자 화면에 ‘제작 완료’가 전달됐어요.</div>`:''}
+    <div class="card"><h3>소재 계보</h3><div class="tl">${R.stock.map((s,i)=>`<div class="it"><b>${esc(s.n)} ${kg(s.kg)} · ${esc(s.src)}</b><div class="mu sm">${esc(s.id)} → 1개당 ${kg(R.use[i])}</div></div>`).join('')}<div class="it now"><b>${YEAR} · ${esc(makeName)} ${cnt}개</b><div class="mu sm">${R.id.join(' · ')}${cnt>5?' …':''}</div></div></div></div>
+    ${R.keep.trim()?`<div class="card"><h3>남긴 흔적</h3><p>${esc(R.keep)}</p></div>`:''}
+    ${row('남은 소재',kg(have-total))}
+    ${R.req?`<a class="gh" href="#item-${esc(R.req)}">의뢰 물건 이력 · 댓글 보기</a>`:''}
+    <button class="gh" data-reset="brand">다른 제품 만들기</button>`);
+}
+function ensureBrandIds() { const R = S.brand, cnt = Math.max(1, +R.count||1); if (!R.id) R.id = Array.from({length:Math.min(cnt,5)},(_,k)=>`DSN-RF-${YEAR}-${rnd()}-${'ABCDE'[k]}`); }
+function brandCheck(st) {
+  const R = S.brand;
+  if (st===0) { if (!(R.makeCustom.trim()||R.make)) return '만들 제품을 골라 주세요'; if (!(+R.count>=1)) return '개수를 적어 주세요'; }
+  if (st===1 && !R.stock.length) return '소재를 하나 이상 확보해 주세요';
+  if (st===2) { const cnt = +R.count||1; if (R.stock.some((s,i)=>!(+R.use[i]>=0) || R.use[i]==='' || R.use[i]==null)) return '모든 소재의 투입량을 적어 주세요 (안 쓰면 0)'; if (R.stock.some((s,i)=>(+R.use[i]||0)*cnt > (+s.kg||0)+1e-9)) return '보유량을 넘지 않게 조정해 주세요'; if (!R.stock.some((s,i)=>+R.use[i]>0)) return '적어도 한 소재는 써야 해요'; }
+  if (st===3) { if (!R.workPhoto) return '제작 사진을 찍어 주세요'; ensureBrandIds(); }
+  return '';
+}
+async function brandAfter(prev) {
+  const R = S.brand;
+  if (prev===3 && R.req) { const q = LIVE.requests.find(x=>x.itemId===R.req); if (!q || q.status==='done') return;
+    const product = (R.makeCustom.trim()||R.make).slice(0,40);
+    if (await W(() => DB.doc('rt_requests/'+R.req).update({status:'done', product, designId:R.id[0], doneAt:Date.now()})))
+      note(q.owner, `${ME.name}(${ME.id})가 ${product} 제작을 완료했어요 · ${R.id[0]}`, 'item-'+R.req); }
+}
+
+/* ---------- 이벤트 ---------- */
+const CHECKS = {user:userCheck, company:companyCheck, brand:brandCheck};
+const AFTER = {user:userAfter, company:companyAfter, brand:brandAfter};
+app.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if ('back' in d) { const r = S[role]; if (ROLE_NAME[role] && r && r.step>0) { r.step--; render(); window.scrollTo(0,0); } else { L.issued = ''; location.hash = 'start'; } return; }
+  if ('bell' in d) { showNotes = !showNotes; if (showNotes) { render(); try { localStorage.setItem(seenKey(), String(Date.now())); } catch(_) {} } else render(); return; }
+  if ('logout' in d) { logout(d.then); return; }
+  if (d.lmode) { L.mode = d.lmode; L.err = ''; L.pin = ''; render(); return; }
+  if ('login' in d) { doLogin(); return; }
+  if ('join' in d) { doJoin(); return; }
+  if ('enter' in d) { enter(); return; }
+  if ('comment' in d) { const t = CDRAFT.trim(); if (!t) return toast('댓글을 적어 주세요'); const I = ITEM;
+    if (await W(() => DB.collection('rt_comments').add({itemId, by:ME.id, byName:ME.name, role:ME.role, text:t.slice(0,300), at:Date.now()}))) { CDRAFT = ''; render(); if (I && I.owner && I.owner!==ME.id) note(I.owner, `${ME.id}님이 ${String(I.name).slice(0,20)}에 댓글을 남겼어요`, 'item-'+itemId); }
+    return; }
+  if (d.next) { const r = S[d.next], msg = CHECKS[d.next](r.step); if (msg) { toast(msg); return; } const prev = r.step; r.step++; render(); window.scrollTo(0,0); AFTER[d.next](prev); return; }
+  if (d.reset) { const fresh = blank()[d.reset]; if (fresh) S[d.reset] = fresh; render(); window.scrollTo(0,0); toast('처음부터 다시 시작해요'); return; }
+  if (d.pick) { if (d.pick.startsWith('company.insp.')) { const ks = d.pick.split('.'); S.company.insp[ks[2]] = S.company.insp[ks[2]]||{}; } set(d.pick, d.v); if (d.pick==='brand.make') { S.brand.makeCustom=''; S.brand.req=null; } if (d.pick==='user.choice') S.user.plan = {}; if (d.pick.startsWith('company.insp.')) delete S.company.paths[d.pick.split('.')[2]]; render(); return; }
+  if (d.toggle) { const arr = get(d.toggle) || []; const i = arr.indexOf(d.v); if (i<0) arr.push(d.v); else arr.splice(i,1); set(d.toggle, arr); render(); return; }
+  if (d.addmat) { get(d.addmat).push({n:'', kg:''}); render(); return; }
+  if (d.delmat) { get(d.delmat).splice(+d.i,1); if (d.delmat==='company.parts') { S.company.insp = {}; S.company.paths = {}; } render(); return; }
+  if ('addrec' in d) { const U = S.user; U.recs.push({...U.draft, memo:U.draft.memo.trim()||RECS[U.draft.type][0]}); U.draft = {type:U.draft.type, photo:null, memo:''}; render(); toast('기록을 추가했어요'); return; }
+  if (d.delrec) { S.user.recs.splice(+d.delrec,1); render(); return; }
+  if (d.from) { const r = LIVE.returns.find(x=>x.id===d.from); if (!r) return; const C = S.company; C.from = r.id; C.fromData = {name:String(r.name||''), owner:r.owner, ownerName:String(r.ownerName||''), mats:(Array.isArray(r.mats)?r.mats:[]).map(m=>({n:String(m.n), kg:+m.kg||0}))}; if (CATS[r.cat]) C.cat = r.cat; C.parts = []; render(); return; }
+  if ('resolve' in d) { S.company.resolved = true; render(); toast('관리자가 대조하고 정보를 수정했어요'); return; }
+  if ('post' in d) { const C = S.company; let n = 0;
+    for (const [i,m] of C.parts.entries()) { if (C.paths[i].includes('재사용') && await W(() => DB.doc('rt_pool/'+m.id).set({id:m.id, n:m.n, kg:+m.kg, src:`IKEA 검수 ${C.id}`, insp:C.id, from:ME.id, fromName:ME.name, status:'open', at:Date.now()}))) n++; }
+    if (n) { C.posted = true; render(); toast('RE:FORM 화면에 소재가 바로 떴어요'); note('role:brand', `${ME.id}가 재사용 소재 ${n}건을 공급 게시했어요`); } return; }
+  if (d.ship) { const p = LIVE.pool.find(x=>x.id===d.ship); if (!p) return;
+    if (await W(() => DB.doc('rt_pool/'+p.id).update({status:'shipped', shippedAt:Date.now()}))) { toast('출고를 확인했어요'); note(p.by, `${ME.id}가 ${p.n} ${kg(p.kg)} 출고를 확인했어요`); } return; }
+  if (d.take) { const p = LIVE.pool.find(x=>x.id===d.take); if (!p) return;
+    if (await W(() => DB.doc('rt_pool/'+p.id).update({status:'requested', by:ME.id, byName:ME.name, reqAt:Date.now()}))) {
+      if (!S.brand.stock.find(s=>s.id===p.id)) S.brand.stock.push({id:String(p.id), n:String(p.n), kg:+p.kg||0, src:String(p.src||''), photo:null}); render(); toast('IKEA에 공급을 요청했어요'); note(p.from, `${ME.id}가 ${p.n} ${kg(p.kg)} 공급을 요청했어요`); } return; }
+  if (d.approve || d.reject) { const id = d.approve || d.reject, q = LIVE.requests.find(x=>x.itemId===id); if (!q) return; const ok = !!d.approve;
+    if (await W(() => DB.doc('rt_requests/'+id).update({status: ok?'approved':'rejected', brand:ME.id, brandName:ME.name, decidedAt:Date.now()}))) {
+      toast(ok?'승인했어요. 사용자 화면에 바로 표시돼요':'반려했어요'); note(q.owner, `${ME.name}(${ME.id})가 ${String(q.want).slice(0,20)} 의뢰를 ${ok?'승인':'반려'}했어요`, 'item-'+id);
+      if (ok) { S.brand.req = id; S.brand.makeCustom = String(q.want||''); S.brand.make = ''; render(); } } return; }
+  if (d.usereq) { const q = LIVE.requests.find(x=>x.itemId===d.usereq); if (!q) return; S.brand.req = q.itemId; S.brand.makeCustom = String(q.want||''); S.brand.make = ''; render(); toast('이 의뢰로 만들어요'); return; }
+  if ('addstock' in d) { const R = S.brand, x = R.draft; if (!x.photo) return toast('소재 사진을 찍어 주세요'); if (!x.mat) return toast('소재를 골라 주세요'); if (!(+x.kg>0)) return toast('무게를 적어 주세요');
+    R.stock.push({id:`MAT-${MATS[x.mat][0]}-${YEAR}-${rnd()}-R`, n:x.mat, kg:+x.kg, src:x.src.trim()||'직접 수집', photo:x.photo}); R.draft = {mat:'', kg:'', src:'', photo:null}; render(); toast('소재를 등록했어요'); return; }
+  if (d.delstock) { S.brand.stock.splice(+d.delstock,1); S.brand.use = {}; render(); return; }
+  if (d.ai) {
+    if (d.ai==='user') { const j = await analyze(S.user.photo); if (j) { const U = S.user; U.name = U.name || String(j.name||'').slice(0,30); if (CATS[j.cat]) U.cat = j.cat; const ms = (j.mats||[]).filter(m=>okMat(m.n)).slice(0,4).map(m=>({n:m.n, kg:String(Math.round((+m.kg||0)*10)/10||'')})); if (ms.length) U.mats = ms; U.check = {s:okSig(j.s), f:okSig(j.f), c:okSig(j.c)}; toast('사진으로 채웠어요. 직접 확인하고 고쳐 주세요'); } render(); }
+    if (d.ai==='company') { const j = await analyze(S.company.photos.all); if (j) { S.company.parts.forEach((_,i)=>{ S.company.insp[i] = {s:okSig(j.s), f:okSig(j.f), c:okSig(j.c)}; }); S.company.paths = {}; toast(`의견: ${String(j.note||'').slice(0,60)}`); } render(); }
+    if (d.ai==='brand') { const j = await analyze(S.brand.draft.photo); if (j) { const m = (j.mats||[]).find(x=>okMat(x.n)); if (m) { S.brand.draft.mat = m.n; S.brand.draft.kg = String(Math.round((+m.kg||0)*10)/10); } toast('소재를 추정했어요. 직접 확인해 주세요'); } render(); }
+    return;
+  }
+});
+app.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.l) { L[t.dataset.l] = t.dataset.l==='pin' ? t.value.replace(/\D/g,'').slice(0,4) : t.value; if (t.dataset.l==='pin' && t.value!==L.pin) t.value = L.pin; return; }
+  if (t.dataset.c !== undefined) { CDRAFT = t.value; return; }
+  const p = t.dataset.bind; if (!p) return; set(p, t.value); save(); if ('live' in t.dataset) render();
+});
+app.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.dataset?.l) { e.preventDefault(); L.mode==='login' ? doLogin() : doJoin(); } });
+app.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.photo && t.files && t.files[0]) { try { set(t.dataset.photo, await shrink(t.files[0])); render(); } catch(_) { toast('사진을 읽지 못했어요. 다시 찍어 주세요'); } return; }
+  if (t.tagName==='SELECT' && t.dataset.bind) { set(t.dataset.bind, t.value); render(); }
+});
+window.addEventListener('hashchange', readHash);
+readHash();
+}
+</script>
+</body>
+</html>
